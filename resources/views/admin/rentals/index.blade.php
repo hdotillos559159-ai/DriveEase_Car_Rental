@@ -21,7 +21,11 @@
         <form method="GET" action="{{ route('admin.rentals.index') }}">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search rental #, customer, or car">
+                    <input type="text"
+                           name="search"
+                           value="{{ request('search') }}"
+                           class="form-control"
+                           placeholder="Search rental #, customer, or car">
                 </div>
 
                 <div class="col-md-3">
@@ -60,13 +64,26 @@
                     @forelse($rentals as $rental)
                         <tr>
                             <td class="fw-semibold">{{ $rental->rental_number }}</td>
+
                             <td>{{ $rental->customer->user->name ?? '-' }}</td>
-{{ $rental->car->brand ?? '' }} {{ $rental->car->model ?? '' }}
+
+                            {{-- FIXED: properly inside <td> --}}
+                            <td>
+                                {{ $rental->car->brand ?? '' }}
+                                {{ $rental->car->model ?? '' }}
+                            </td>
+
                             <td>
                                 <div>{{ \Carbon\Carbon::parse($rental->start_date)->format('M d, Y') }}</div>
-                                <small class="text-muted">to {{ \Carbon\Carbon::parse($rental->end_date)->format('M d, Y') }}</small>
+                                <small class="text-muted">
+                                    to {{ \Carbon\Carbon::parse($rental->end_date)->format('M d, Y') }}
+                                </small>
                             </td>
-                            <td class="fw-semibold text-success">₱{{ number_format($rental->total_amount, 2) }}</td>
+
+                            <td class="fw-semibold text-success">
+                                ₱{{ number_format($rental->total_amount, 2) }}
+                            </td>
+
                             <td>
                                 @if($rental->status === 'active')
                                     <span class="badge bg-primary px-3 py-2">Active</span>
@@ -75,16 +92,24 @@
                                 @elseif($rental->status === 'overdue')
                                     <span class="badge bg-danger px-3 py-2">Overdue</span>
                                 @else
-                                    <span class="badge bg-secondary px-3 py-2">{{ ucfirst($rental->status) }}</span>
+                                    <span class="badge bg-secondary px-3 py-2">
+                                        {{ ucfirst($rental->status) }}
+                                    </span>
                                 @endif
                             </td>
+
                             <td class="text-center">
-                                <a href="{{ route('admin.rentals.show', $rental) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                <a href="{{ route('admin.rentals.show', $rental) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">No rentals found.</td>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No rentals found.
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -95,5 +120,6 @@
             {{ $rentals->links() }}
         </div>
     </div>
+
 </div>
 @endsection
