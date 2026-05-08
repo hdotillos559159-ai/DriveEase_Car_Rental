@@ -30,7 +30,7 @@ class RentalController extends Controller
                         $sub->where('name', 'like', "%{$search}%");
                     })
                     ->orWhereHas('car', function ($sub) use ($search) {
-                        $sub->where('make', 'like', "%{$search}%")
+                        $sub->where('brand', 'like', "%{$search}%")
                             ->orWhere('model', 'like', "%{$search}%")
                             ->orWhere('plate_number', 'like', "%{$search}%");
                     });
