@@ -90,11 +90,15 @@
                         <td class="fw-medium">{{ $car->stock }}</td>
                         <td class="fw-medium">{{ $car->available_stock }}</td>
                         <td>
-
-                            <span class="badge bg-{{ $car->status == 'available' ? 'success' : ($car->status == 'rented' ? 'warning' : 'danger') }} px-3 py-2 fs-6 fw-bold shadow-sm" style="opacity:1 !important; visibility:visible !important; min-width: 80px; text-align:center;">
-                                {{ ucfirst($car->status) }}
-                            </span>
-
+                            @if($car->available_stock > 0)
+                                <span class="badge bg-success px-3 py-2 fs-6 fw-bold shadow-sm" style="opacity:1 !important; visibility:visible !important; min-width: 80px; text-align:center;">
+                                    Available
+                                </span>
+                            @else
+                                <span class="badge bg-danger px-3 py-2 fs-6 fw-bold shadow-sm" style="opacity:1 !important; visibility:visible !important; min-width: 80px; text-align:center;">
+                                    Out of Stock
+                                </span>
+                            @endif
                         </td>
                         <td>{{ number_format($car->mileage) }} km</td>
                         <td class="text-end pe-3">

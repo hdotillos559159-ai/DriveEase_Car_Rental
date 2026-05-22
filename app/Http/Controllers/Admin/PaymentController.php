@@ -124,9 +124,16 @@ class PaymentController extends Controller
             ]);
 
             if ($rental->car) {
-                $rental->car->update([
-                    'status' => 'rented',
-                ]);
+                // Refresh to get updated stock after observer decrements
+                $rental->car->refresh();
+                
+                // Only set status to unavailable if stock is depleted
+                if ($rental->car->available_stock <= 0) {
+                    $rental->car->update(['status' => 'unavailable']);
+                } else {
+                    // Keep as available if stock remains
+                    $rental->car->update(['status' => 'available']);
+                }
             }
 
             return;
@@ -136,10 +143,14 @@ class PaymentController extends Controller
             'status' => 'pending',
         ]);
 
-        if ($rental->car && $rental->car->status !== 'rented') {
-            $rental->car->update([
-                'status' => 'unavailable',
-            ]);
+        if ($rental->car) {
+            $rental->car->refresh();
+            // Set unavailable only if stock is depleted
+            if ($rental->car->available_stock <= 0) {
+                $rental->car->update(['status' => 'unavailable']);
+            } else {
+                $rental->car->update(['status' => 'available']);
+            }
         }
     }
 }

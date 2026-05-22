@@ -19,8 +19,8 @@ class DashboardController extends Controller
 
         $stats = [
             'total_cars' => Car::count(),
-            'available_cars' => Car::where('status', 'available')->count(),
-            'rented_cars' => Car::where('status', 'rented')->count(),
+            'available_cars' => Car::where('stock', '>', 0)->count(),
+            'rented_cars' => Car::where('stock', '<=', 0)->count(),
 
             'total_customers' => Customer::count(),
 

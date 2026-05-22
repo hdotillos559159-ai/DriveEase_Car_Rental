@@ -97,6 +97,12 @@ class RentalController extends Controller
 
         $staff = Staff::where('user_id', auth()->id())->first();
 
+        if (! $staff) {
+            return back()->withErrors([
+                'staff_id' => 'Your user account is not linked to a staff profile.',
+            ])->withInput();
+        }
+
         $start = Carbon::parse($request->start_date);
         $end = Carbon::parse($request->end_date);
 
@@ -110,7 +116,7 @@ class RentalController extends Controller
             'rental_number' => 'RNT-' . strtoupper(Str::random(8)),
             'customer_id' => $request->customer_id,
             'car_id' => $car->id,
-            'staff_id' => $staff?->id,
+            'staff_id' => $staff->id,
             'booking_id' => $request->booking_id,
             'start_date' => $start,
             'end_date' => $end,
@@ -193,9 +199,14 @@ class RentalController extends Controller
             ]);
         }
 
+        // Update car status back to available if stock remains
+        $rental->car->refresh();
+        if ($rental->car->available_stock > 0) {
+            $rental->car->update(['status' => 'available']);
+        }
+
         return redirect()
             ->route('staff.rentals.index')
             ->with('success', 'Car returned successfully.');
     }
 }
-

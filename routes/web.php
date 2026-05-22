@@ -155,8 +155,10 @@ Route::prefix('customer')
         Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
         Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
         Route::patch('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::patch('/bookings/{booking}/return', [BookingController::class, 'returnCar'])->name('bookings.return');
 
         Route::get('/payments', [CustomerPaymentController::class, 'index'])->name('payments.index');
+
         Route::get('/payments/{payment}', [CustomerPaymentController::class, 'show'])->name('payments.show');
         Route::patch('/payments/{payment}/pay', [CustomerPaymentController::class, 'pay'])->name('payments.pay');
     });

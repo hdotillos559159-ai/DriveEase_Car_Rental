@@ -4,6 +4,8 @@ namespace App\Providers;
   
 use Illuminate\Support\ServiceProvider;  
 use Illuminate\Support\Facades\URL;  
+use App\Models\Rental;
+use App\Observers\RentalObserver;
   
 class AppServiceProvider extends ServiceProvider  
 {  
@@ -22,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
    {  
        if (env('APP_ENV') === 'production') {  
            URL::forceScheme('https');  
-       }  
+       }
+
+       // Register observers
+       Rental::observe(RentalObserver::class);
    }  
 } 

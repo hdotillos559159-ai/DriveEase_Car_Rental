@@ -46,6 +46,7 @@ class RentalController extends Controller
     {
         $customers = Customer::with('user')->get();
         $available_cars = Car::whereIn('status', ['available', 'unavailable'])->get();
+        $staffMembers = Staff::with('user')->get();
 
         $booking = null;
         if ($request->filled('booking_id')) {
@@ -54,7 +55,7 @@ class RentalController extends Controller
                 ->find($request->booking_id);
         }
 
-        return view('admin.rentals.create', compact('customers', 'available_cars', 'booking'));
+        return view('admin.rentals.create', compact('customers', 'available_cars', 'staffMembers', 'booking'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -62,6 +63,7 @@ class RentalController extends Controller
         $request->validate([
             'customer_id' => ['required', 'exists:customers,id'],
             'car_id' => ['required', 'exists:cars,id'],
+            'staff_id' => ['required', 'exists:staff,id'],
             'booking_id' => ['nullable', 'exists:bookings,id'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
@@ -80,8 +82,6 @@ class RentalController extends Controller
             ])->withInput();
         }
 
-        $staff = Staff::where('user_id', auth()->id())->first();
-
         $start = Carbon::parse($request->start_date);
         $end = Carbon::parse($request->end_date);
 
@@ -95,7 +95,7 @@ class RentalController extends Controller
             'rental_number' => 'RNT-' . strtoupper(Str::random(8)),
             'customer_id' => $request->customer_id,
             'car_id' => $car->id,
-            'staff_id' => $staff?->id,
+            'staff_id' => $request->staff_id,
             'booking_id' => $request->booking_id,
             'start_date' => $start,
             'end_date' => $end,
@@ -195,6 +195,12 @@ class RentalController extends Controller
                     ? "Overdue {$overdueDays} day(s)"
                     : 'Additional rental charges',
             ]);
+        }
+
+        // Update car status back to available if stock remains
+        $rental->car->refresh();
+        if ($rental->car->available_stock > 0) {
+            $rental->car->update(['status' => 'available']);
         }
 
         return redirect()

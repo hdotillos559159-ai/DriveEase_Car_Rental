@@ -86,7 +86,7 @@ class RentalController extends Controller
 
         $staff = Staff::where('user_id', auth()->id())->first();
 
-        if (! $staff && auth()->user()->role === 'staff') {
+        if (! $staff) {
             return back()->withErrors([
                 'error' => 'No staff profile found for this account.',
             ])->withInput();
@@ -105,7 +105,7 @@ class RentalController extends Controller
             'rental_number' => 'RNT-' . strtoupper(Str::random(8)),
             'customer_id' => $request->customer_id,
             'car_id' => $car->id,
-            'staff_id' => $staff?->id,
+            'staff_id' => $staff->id,
             'booking_id' => $request->booking_id,
             'start_date' => $start,
             'end_date' => $end,

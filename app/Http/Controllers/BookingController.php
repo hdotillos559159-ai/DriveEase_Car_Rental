@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Car;
 use App\Models\Payment;
 use App\Models\Rental;
+use App\Models\Staff;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -80,6 +81,14 @@ class BookingController extends Controller
             ])->withInput();
         }
 
+        $staffId = Staff::query()->oldest('id')->value('id');
+
+        if (! $staffId) {
+            return back()->withErrors([
+                'error' => 'No staff profile is available to assign to this rental.',
+            ])->withInput();
+        }
+
         $start = Carbon::parse($request->pickup_date);
         $end = Carbon::parse($request->return_date);
 
@@ -116,7 +125,7 @@ class BookingController extends Controller
             'rental_number' => 'RNT-' . strtoupper(Str::random(8)),
             'customer_id' => $customer->id,
             'car_id' => $car->id,
-            'staff_id' => null,
+            'staff_id' => $staffId,
             'booking_id' => $booking->id,
             'start_date' => $request->pickup_date,
             'end_date' => $request->return_date,
@@ -204,15 +213,21 @@ class BookingController extends Controller
 
         // Ensure there is exactly one rental for this booking.
         if (! $booking->rental) {
-            $staff = auth()->user()?->role === 'staff'
-                ? auth()->user()->staff
-                : null;
+            $staffId = auth()->user()?->role === 'staff'
+                ? auth()->user()->staff?->id
+                : Staff::query()->oldest('id')->value('id');
+
+            if (! $staffId) {
+                return back()->withErrors([
+                    'error' => 'No staff profile is available to assign to this rental.',
+                ]);
+            }
 
             Rental::create([
                 'rental_number' => 'RNT-' . strtoupper(Str::random(8)),
                 'customer_id' => $booking->customer_id,
                 'car_id' => $booking->car_id,
-                'staff_id' => $staff?->id,
+                'staff_id' => $staffId,
                 'booking_id' => $booking->id,
                 'start_date' => $booking->pickup_date,
                 'end_date' => $booking->return_date,
@@ -239,7 +254,16 @@ class BookingController extends Controller
         ]);
 
         if ($booking->car) {
-            $booking->car->update(['status' => 'rented']);
+            // Refresh to get updated stock after observer decrements
+            $booking->car->refresh();
+            
+            // Only set status to unavailable if stock is depleted
+            if ($booking->car->available_stock <= 0) {
+                $booking->car->update(['status' => 'unavailable']);
+            } else {
+                // Keep as available if stock remains
+                $booking->car->update(['status' => 'available']);
+            }
         }
 
         // Cancel other pending bookings if car stock is exhausted.
@@ -280,6 +304,14 @@ class BookingController extends Controller
                 'actual_return_date' => now(),
                 'remarks' => trim(($booking->rental->remarks ?? '') . ' Returned.'),
             ]);
+        }
+
+        // Update car status back to available after stock is returned
+        if ($booking->car) {
+            $booking->car->refresh();
+            if ($booking->car->available_stock > 0) {
+                $booking->car->update(['status' => 'available']);
+            }
         }
 
         return back()->with('success', 'Car returned successfully. Car is now available again.');
@@ -352,10 +384,12 @@ class BookingController extends Controller
             $booking->rental->update(['status' => 'cancelled']);
         }
 
-        // If car was locked due to this booking being the only active rental, free it.
-        // (Car availability is derived from stock and active/overdue rentals, so this is best-effort.)
-        if ($booking->car && $booking->car->status === 'rented') {
-            $booking->car->update(['status' => 'available']);
+        // If car was locked due to this booking, free it if stock is available.
+        if ($booking->car) {
+            $booking->car->refresh();
+            if ($booking->car->available_stock > 0) {
+                $booking->car->update(['status' => 'available']);
+            }
         }
 
 

@@ -47,12 +47,12 @@ class Car extends Model
 
     public function getAvailableStockAttribute(): int
     {
-        return max(0, $this->stock - $this->activeRentalsCount());
+        return max(0, $this->stock);
     }
 
     public function hasAvailableStock(): bool
     {
-        return $this->status === 'available' && $this->available_stock > 0;
+        return $this->available_stock > 0;
     }
 
     public function isAvailable(): bool

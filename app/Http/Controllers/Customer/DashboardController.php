@@ -41,12 +41,11 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
-        // Only show cars that have available stock
+        // Only show cars that have available stock (stock > 0)
         $selectedBrand = request()->query('brand');
 
-        $availableCars = Car::where('status', 'available')
-            ->get()
-            ->filter(fn ($car) => $car->hasAvailableStock());
+        $availableCars = Car::where('stock', '>', 0)
+            ->get();
 
         $brands = $availableCars
             ->pluck('brand')
@@ -59,13 +58,15 @@ class DashboardController extends Controller
         $carsQuery = $availableCars;
 
         if ($selectedBrand) {
-            $carsQuery = $carsQuery->where('brand', $selectedBrand);
+            $carsQuery = $carsQuery->filter(fn ($car) => $car->brand === $selectedBrand);
         }
 
         $cars = $carsQuery
+            ->filter(fn ($car) => ($car->available_stock ?? 0) > 0)
             ->sortByDesc('created_at')
             ->take(6)
             ->values();
+
 
 
         return view('customer.dashboard', [

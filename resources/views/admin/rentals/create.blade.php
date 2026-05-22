@@ -44,6 +44,21 @@
                 </div>
 
                 <div class="col-md-6">
+                    <label class="form-label">Staff</label>
+                    <select name="staff_id" class="form-select" required>
+                        <option value="">Select staff</option>
+                        @foreach($staffMembers as $staff)
+                            <option value="{{ $staff->id }}" {{ old('staff_id') == $staff->id ? 'selected' : '' }}>
+                                {{ $staff->user->name }} ({{ $staff->employee_id }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('staff_id')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
+                <div class="col-md-6">
                     <label class="form-label">Start Date</label>
                     <input type="datetime-local" name="start_date" class="form-control" required>
                 </div>

@@ -45,6 +45,7 @@
         <div class="mt-4 d-flex gap-2">
             @php
                 $canCancel = ($booking->status === 'pending') && ! $booking->isFullyPaid();
+                $canReturn = in_array($booking->status, ['confirmed', 'completed'], true);
             @endphp
 
             @if($canCancel)
@@ -53,14 +54,24 @@
                     @method('PATCH')
                     <button type="submit" class="btn btn-danger">Cancel Booking</button>
                 </form>
-            @else
-                <span class="text-muted">—</span>
             @endif
 
+            @if($canReturn)
+                <form action="{{ route('customer.bookings.return', $booking) }}" method="POST">
+                    @csrf
+                    @method('PATCH')
+                    {{-- BookingController@returnCar currently requires actual_return_date --}}
+                    <input type="hidden" name="actual_return_date" value="{{ now()->toDateString() }}">
+                    <button type="submit" class="btn btn-success" {{ $booking->status === 'completed' ? 'disabled' : '' }}>
+                        {{ $booking->status === 'completed' ? 'Already Returned' : 'Return Car' }}
+                    </button>
+                </form>
+            @endif
 
 
             <a href="{{ route('customer.bookings.index') }}" class="btn btn-outline-secondary">Back</a>
         </div>
+
     </div>
 </div>
 @endsection

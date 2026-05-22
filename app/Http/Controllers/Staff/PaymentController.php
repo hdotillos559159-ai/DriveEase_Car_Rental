@@ -82,9 +82,17 @@ class PaymentController extends Controller
                     'status' => 'confirmed',
                 ]);
 
-                // Update car availability (stock is derived, but status helps UI).
+                // Update car availability based on stock
                 if ($rental->car) {
-                    $rental->car->update(['status' => 'rented']);
+                    $rental->car->refresh();
+                    
+                    // Only set status to unavailable if stock is depleted
+                    if ($rental->car->available_stock <= 0) {
+                        $rental->car->update(['status' => 'unavailable']);
+                    } else {
+                        // Keep as available if stock remains
+                        $rental->car->update(['status' => 'available']);
+                    }
                 }
             }
         }
